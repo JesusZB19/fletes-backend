@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\Cliente;
 use App\Models\EstadoViaje;
-use App\Models\Ruta;
 use App\Models\Viaje;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -22,7 +21,6 @@ class ViajeFactory extends Factory
     {
         return [
             'id_cliente' => Cliente::factory(),
-            'id_ruta' => Ruta::factory(),
             'id_estado_viaje' => EstadoViaje::factory(),
             'fecha_solicitud' => now()->toDateString(),
             'fecha_entrega_estimada' => now()->addDays(2)->toDateString(),

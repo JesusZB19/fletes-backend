@@ -40,6 +40,7 @@ class CambiarEstadoViajeRequest extends FormRequest
                     return $estado?->nombre === 'Cancelado';
                 }),
             ],
+            'odometro_fin' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
         ];
     }
 }

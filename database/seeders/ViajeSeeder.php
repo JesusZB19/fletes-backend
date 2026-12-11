@@ -5,10 +5,12 @@ namespace Database\Seeders;
 use App\Models\AsignacionViaje;
 use App\Models\Chofer;
 use App\Models\Cliente;
+use App\Models\DestinoViaje;
 use App\Models\EstadoViaje;
 use App\Models\EstatusChofer;
 use App\Models\EstatusVehiculo;
 use App\Models\Ruta;
+use App\Models\Ubicacion;
 use App\Models\Vehiculo;
 use App\Models\Viaje;
 use Illuminate\Database\Seeder;
@@ -20,9 +22,25 @@ class ViajeSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->limpiarViajes();
+
         $estados = EstadoViaje::query()->pluck('id', 'nombre');
         $clientes = Cliente::query()->pluck('id', 'nombre');
-        $rutas = Ruta::query()->pluck('id', 'nombre');
+        $ubicaciones = Ubicacion::query()->pluck('id', 'nombre');
+        $rutas = [
+            'Puebla - Ciudad de México' => Ruta::query()
+                ->where('id_origen', $ubicaciones['CEDIS Transportes del Centro'])
+                ->where('id_destino', $ubicaciones['Centro logístico tercero CDMX'])
+                ->value('id'),
+            'León - Querétaro' => Ruta::query()
+                ->where('id_origen', $ubicaciones['Planta Comercializadora del Bajío'])
+                ->where('id_destino', $ubicaciones['Almacén La Región'])
+                ->value('id'),
+            'Querétaro - San Luis Potosí' => Ruta::query()
+                ->where('id_origen', $ubicaciones['Almacén La Región'])
+                ->where('id_destino', $ubicaciones['Punto de entrega San Luis'])
+                ->value('id'),
+        ];
         $choferes = Chofer::query()->pluck('id', 'licencia');
         $vehiculos = Vehiculo::query()->pluck('id', 'placa');
 
@@ -57,6 +75,8 @@ class ViajeSeeder extends Seeder
                     'placa' => 'FLE-01-01',
                     'fecha_asignacion' => '2026-12-10',
                     'fecha_fin' => null,
+                    'odometro_inicio' => 120450,
+                    'odometro_fin' => null,
                 ],
             ],
             [
@@ -76,6 +96,8 @@ class ViajeSeeder extends Seeder
                     'placa' => 'FLE-03-03',
                     'fecha_asignacion' => '2026-12-09',
                     'fecha_fin' => null,
+                    'odometro_inicio' => 84520,
+                    'odometro_fin' => null,
                 ],
             ],
             [
@@ -95,6 +117,8 @@ class ViajeSeeder extends Seeder
                     'placa' => 'FLE-02-02',
                     'fecha_asignacion' => '2026-12-04',
                     'fecha_fin' => '2026-12-08',
+                    'odometro_inicio' => 83980,
+                    'odometro_fin' => 84520,
                 ],
             ],
             [
@@ -181,6 +205,8 @@ class ViajeSeeder extends Seeder
                     'placa' => 'FLE-02-02',
                     'fecha_asignacion' => '2026-11-29',
                     'fecha_fin' => '2026-12-02',
+                    'odometro_inicio' => 82500,
+                    'odometro_fin' => 83110,
                 ],
             ],
         ];
@@ -188,11 +214,19 @@ class ViajeSeeder extends Seeder
         foreach ($viajes as $datosViaje) {
             $datosAsignacion = $datosViaje['asignacion'] ?? null;
             unset($datosViaje['asignacion']);
+            $idRuta = $datosViaje['id_ruta'];
+            unset($datosViaje['id_ruta']);
 
             $viaje = Viaje::updateOrCreate(
                 ['descripcion_carga' => $datosViaje['descripcion_carga']],
                 $datosViaje,
             );
+
+            DestinoViaje::query()->where('id_viaje', $viaje->id)->delete();
+            $viaje->destinos()->create([
+                'id_ruta' => $idRuta,
+                'fecha_asignacion' => $viaje->fecha_solicitud,
+            ]);
 
             if ($datosAsignacion !== null) {
                 $datosAsignacion['id_chofer'] = $choferes[$datosAsignacion['licencia']];
@@ -230,6 +264,11 @@ class ViajeSeeder extends Seeder
             ]);
 
         $this->sincronizarEstatusRecursos();
+    }
+
+    private function limpiarViajes(): void
+    {
+        Viaje::query()->delete();
     }
 
     private function sincronizarEstatusRecursos(): void

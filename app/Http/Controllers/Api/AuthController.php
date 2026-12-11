@@ -23,7 +23,7 @@ class AuthController extends Controller
             'password.required' => 'La contraseña es obligatoria.',
         ]);
 
-        $user = User::where('usuario', $credentials['usuario'])->first();
+        $user = User::with('rol')->where('usuario', $credentials['usuario'])->first();
 
         if ($user === null || ! Hash::check($credentials['password'], $user->password)) {
             return response()->json(['message' => 'Credenciales inválidas.'], 401);
@@ -65,6 +65,8 @@ class AuthController extends Controller
         return [
             'id' => $user->id,
             'usuario' => $user->usuario,
+            'id_rol' => $user->id_rol,
+            'rol' => $user->rol?->nombre ?? 'despacho',
         ];
     }
 }

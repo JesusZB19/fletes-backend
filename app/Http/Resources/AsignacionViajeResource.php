@@ -21,6 +21,8 @@ class AsignacionViajeResource extends JsonResource
             'id_vehiculo' => $this->id_vehiculo,
             'fecha_asignacion' => $this->fecha_asignacion?->format('Y-m-d'),
             'fecha_fin' => $this->fecha_fin?->format('Y-m-d'),
+            'odometro_inicio' => $this->odometro_inicio,
+            'odometro_fin' => $this->odometro_fin,
             'chofer' => new ChoferResource($this->whenLoaded('chofer')),
             'vehiculo' => new VehiculoResource($this->whenLoaded('vehiculo')),
         ];

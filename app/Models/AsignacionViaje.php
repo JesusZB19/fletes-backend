@@ -8,7 +8,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_viaje', 'id_chofer', 'id_vehiculo', 'fecha_asignacion', 'fecha_fin'])]
+#[Fillable([
+    'id_viaje',
+    'id_chofer',
+    'id_vehiculo',
+    'fecha_asignacion',
+    'odometro_inicio',
+    'odometro_fin',
+    'fecha_fin',
+])]
 class AsignacionViaje extends Model
 {
     /** @use HasFactory<AsignacionViajeFactory> */
@@ -19,6 +27,8 @@ class AsignacionViaje extends Model
         return [
             'fecha_asignacion' => 'date:Y-m-d',
             'fecha_fin' => 'date:Y-m-d',
+            'odometro_inicio' => 'float',
+            'odometro_fin' => 'float',
         ];
     }
 

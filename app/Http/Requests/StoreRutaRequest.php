@@ -24,7 +24,6 @@ class StoreRutaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => ['required', 'string', 'max:255'],
             'id_origen' => [
                 'required',
                 'integer',

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -17,10 +18,11 @@ class DatabaseSeeder extends Seeder
     {
         $password = env('USUARIO_PASSWORD', 'password');
 
-        foreach (['admin', 'despacho'] as $usuario) {
+        $roles = Rol::query()->pluck('id', 'nombre');
+        foreach (['admin' => 'admin', 'despacho' => 'despacho', 'consulta' => 'solo consulta'] as $usuario => $rol) {
             User::updateOrCreate(
                 ['usuario' => $usuario],
-                ['password' => $password],
+                ['password' => $password, 'id_rol' => $roles[$rol]],
             );
         }
 

@@ -30,6 +30,7 @@ class StoreViajeRequest extends FormRequest
             'descripcion_carga' => ['nullable', 'string'],
             'peso_kg' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'volumen_m3' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'importe_cliente_mxn' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
         ];
     }
 }

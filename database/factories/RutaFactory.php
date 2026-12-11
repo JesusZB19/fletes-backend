@@ -19,7 +19,6 @@ class RutaFactory extends Factory
     public function definition(): array
     {
         return [
-            'nombre' => fake()->city().' - '.fake()->city(),
             'id_origen' => Ubicacion::factory(),
             'id_destino' => Ubicacion::factory(),
             'activo' => true,

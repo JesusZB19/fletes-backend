@@ -16,7 +16,6 @@ class RutaResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'nombre' => $this->nombre,
             'id_origen' => $this->id_origen,
             'id_destino' => $this->id_destino,
             'origen' => new UbicacionResource($this->whenLoaded('origen')),

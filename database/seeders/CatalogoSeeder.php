@@ -253,32 +253,26 @@ class CatalogoSeeder extends Seeder
     {
         $rutas = [
             [
-                'nombre' => 'Puebla - Ciudad de México',
                 'id_origen' => $ubicaciones['CEDIS Transportes del Centro']->id,
                 'id_destino' => $ubicaciones['Centro logístico tercero CDMX']->id,
             ],
             [
-                'nombre' => 'León - Querétaro',
                 'id_origen' => $ubicaciones['Planta Comercializadora del Bajío']->id,
                 'id_destino' => $ubicaciones['Almacén La Región']->id,
             ],
             [
-                'nombre' => 'Querétaro - San Luis Potosí',
                 'id_origen' => $ubicaciones['Almacén La Región']->id,
                 'id_destino' => $ubicaciones['Punto de entrega San Luis']->id,
             ],
             [
-                'nombre' => 'Toluca - Aguascalientes',
                 'id_origen' => $ubicaciones['Centro logístico Sierra Toluca']->id,
                 'id_destino' => $ubicaciones['Planta Manufacturas Aguascalientes']->id,
             ],
             [
-                'nombre' => 'Aguascalientes - Monterrey',
                 'id_origen' => $ubicaciones['Planta Manufacturas Aguascalientes']->id,
                 'id_destino' => $ubicaciones['Patio tercero Monterrey']->id,
             ],
             [
-                'nombre' => 'Monterrey - Veracruz',
                 'id_origen' => $ubicaciones['Patio tercero Monterrey']->id,
                 'id_destino' => $ubicaciones['Centro de distribución Veracruz']->id,
             ],
@@ -286,8 +280,11 @@ class CatalogoSeeder extends Seeder
 
         foreach ($rutas as $datosRuta) {
             Ruta::updateOrCreate(
-                ['nombre' => $datosRuta['nombre']],
-                [...$datosRuta, 'activo' => true],
+                [
+                    'id_origen' => $datosRuta['id_origen'],
+                    'id_destino' => $datosRuta['id_destino'],
+                ],
+                ['activo' => true],
             );
         }
     }

@@ -8,6 +8,7 @@ use App\Models\EstadoViaje;
 use App\Models\EstatusChofer;
 use App\Models\EstatusVehiculo;
 use App\Models\Ruta;
+use App\Models\Ubicacion;
 use App\Models\User;
 use App\Models\Vehiculo;
 use App\Models\Viaje;
@@ -66,6 +67,7 @@ class ViajesApiTest extends TestCase
                 'id_chofer' => $choferInicial->id,
                 'id_vehiculo' => $vehiculoInicial->id,
                 'fecha_asignacion' => '2026-12-11',
+                'odometro_inicio' => 1000,
             ])
             ->assertCreated()
             ->assertJsonPath('data.id_chofer', $choferInicial->id);
@@ -102,6 +104,7 @@ class ViajesApiTest extends TestCase
                 'id_chofer' => $choferNuevo->id,
                 'id_vehiculo' => $vehiculoNuevo->id,
                 'fecha_asignacion' => '2026-12-12',
+                'odometro_inicio' => 1100,
             ])
             ->assertCreated()
             ->assertJsonPath('data.id_chofer', $choferNuevo->id);
@@ -109,12 +112,131 @@ class ViajesApiTest extends TestCase
         $this->assertDatabaseHas('asignacion_viajes', [
             'id' => $first->json('data.id'),
             'fecha_fin' => '2026-12-12',
+            'odometro_inicio' => 1000,
+            'odometro_fin' => null,
         ]);
         $this->assertDatabaseHas('asignacion_viajes', [
             'id' => $second->json('data.id'),
             'fecha_fin' => null,
         ]);
         $this->assertSame(1, $viaje->asignaciones()->whereNull('fecha_fin')->count());
+    }
+
+    public function test_assignment_allows_optional_odometer_readings(): void
+    {
+        $token = $this->token();
+        $this->estados();
+        $viaje = $this->viaje();
+        $chofer = Chofer::factory()->create();
+        $vehiculo = Vehiculo::factory()->create();
+
+        $this->withToken($token)
+            ->postJson("/api/viajes/{$viaje->id}/asignacion", [
+                'id_chofer' => $chofer->id,
+                'id_vehiculo' => $vehiculo->id,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.odometro_inicio', null)
+            ->assertJsonPath('data.odometro_fin', null);
+    }
+
+    public function test_current_assignment_start_reading_can_be_edited_without_reassignment(): void
+    {
+        $token = $this->token();
+        $this->estados();
+        $viaje = $this->viaje();
+        $this->asignar($token, $viaje);
+        $asignacion = $viaje->asignaciones()->firstOrFail();
+
+        $this->withToken($token)
+            ->patchJson("/api/viajes/{$viaje->id}/asignacion/odometros", [
+                'odometro_inicio' => 1200,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.id', $asignacion->id)
+            ->assertJsonPath('data.odometro_inicio', 1200)
+            ->assertJsonPath('data.odometro_fin', null);
+
+        $this->assertSame(1, $viaje->asignaciones()->count());
+    }
+
+    public function test_current_final_reading_is_locked_in_transit_but_history_remains_editable(): void
+    {
+        $token = $this->token();
+        $estados = $this->estados();
+        $viaje = $this->viaje();
+        $this->asignar($token, $viaje);
+        $actual = $viaje->asignaciones()->firstOrFail();
+        $chofer = Chofer::factory()->create();
+        $vehiculo = Vehiculo::factory()->create();
+
+        $this->withToken($token)
+            ->putJson("/api/viajes/{$viaje->id}/asignacion", [
+                'id_chofer' => $chofer->id,
+                'id_vehiculo' => $vehiculo->id,
+                'odometro_inicio' => 1100,
+            ])
+            ->assertCreated();
+        $this->withToken($token)
+            ->patchJson("/api/viajes/{$viaje->id}/estado", [
+                'id_estado_viaje' => $estados['En tránsito']->id,
+            ])
+            ->assertOk();
+
+        $this->withToken($token)
+            ->patchJson("/api/viajes/{$viaje->id}/asignacion/odometros", [
+                'odometro_fin' => 1200,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['odometro_fin']);
+
+        $this->withToken($token)
+            ->patchJson("/api/viajes/{$viaje->id}/asignaciones/{$actual->id}/odometros", [
+                'odometro_inicio' => 900,
+                'odometro_fin' => 1000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.odometro_inicio', 900)
+            ->assertJsonPath('data.odometro_fin', 1000);
+    }
+
+    public function test_destination_change_keeps_history_and_origin(): void
+    {
+        $token = $this->token();
+        $this->estados();
+        $viaje = $this->viaje();
+        $nuevoDestino = Ubicacion::factory()->create();
+        $nuevaRuta = Ruta::factory()->create([
+            'id_origen' => $viaje->ruta->id_origen,
+            'id_destino' => $nuevoDestino->id,
+        ]);
+
+        $this->withToken($token)
+            ->postJson("/api/viajes/{$viaje->id}/destino", [
+                'id_ubicacion_destino' => $nuevoDestino->id,
+                'id_ruta' => $nuevaRuta->id,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.id_ruta', $nuevaRuta->id);
+
+        $this->assertDatabaseHas('destinos_viaje', [
+            'id_viaje' => $viaje->id,
+            'id_ruta' => $nuevaRuta->id,
+            'fecha_fin' => null,
+        ]);
+        $this->assertSame(
+            $viaje->ruta->id_origen,
+            $viaje->refresh()->ruta->id_origen,
+        );
+        $this->assertSame($nuevaRuta->id, $viaje->refresh()->id_ruta);
+        $this->assertSame(2, $viaje->destinos()->count());
+
+        $this->withToken($token)
+            ->postJson("/api/viajes/{$viaje->id}/destino", [
+                'id_ubicacion_destino' => $nuevoDestino->id,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['id_ubicacion_destino']);
     }
 
     public function test_unavailable_resources_cannot_be_assigned(): void
@@ -133,6 +255,7 @@ class ViajesApiTest extends TestCase
             ->postJson("/api/viajes/{$viaje->id}/asignacion", [
                 'id_chofer' => $chofer->id,
                 'id_vehiculo' => $vehiculo->id,
+                'odometro_inicio' => 1000,
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['id_chofer']);
@@ -168,8 +291,19 @@ class ViajesApiTest extends TestCase
             ->assertJsonPath('data.fecha_inicio', now()->toDateString());
 
         $this->withToken($token)
+            ->postJson("/api/viajes/{$viaje->id}/asignacion", [
+                'id_chofer' => Chofer::factory()->create()->id,
+                'id_vehiculo' => Vehiculo::factory()->create()->id,
+                'odometro_inicio' => 1100,
+                'odometro_fin' => 1200,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['odometro_fin']);
+
+        $this->withToken($token)
             ->patchJson("/api/viajes/{$viaje->id}/estado", [
                 'id_estado_viaje' => $entregado->id,
+                'odometro_fin' => 1200,
             ])
             ->assertOk()
             ->assertJsonPath('data.estado.nombre', 'Entregado')
@@ -202,12 +336,18 @@ class ViajesApiTest extends TestCase
             ->patchJson("/api/viajes/{$viaje->id}/estado", [
                 'id_estado_viaje' => $estados['Cancelado']->id,
                 'motivo_cancelacion' => 'El cliente solicitó cancelar el servicio.',
+                'odometro_fin' => 1000,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['odometro_fin']);
+
+        $this->withToken($token)
+            ->patchJson("/api/viajes/{$viaje->id}/estado", [
+                'id_estado_viaje' => $estados['Cancelado']->id,
+                'motivo_cancelacion' => 'El cliente solicitó cancelar el servicio.',
             ])
             ->assertOk()
-            ->assertJsonPath(
-                'data.motivo_cancelacion',
-                'El cliente solicitó cancelar el servicio.'
-            );
+            ->assertJsonPath('data.motivo_cancelacion', 'El cliente solicitó cancelar el servicio.');
 
         $this->assertDatabaseHas('viajes', [
             'id' => $viaje->id,
@@ -230,9 +370,15 @@ class ViajesApiTest extends TestCase
 
     private function viaje(): Viaje
     {
-        return Viaje::factory()->create([
+        $viaje = Viaje::factory()->create([
             'id_estado_viaje' => EstadoViaje::where('nombre', 'Solicitado')->value('id'),
         ]);
+        $viaje->destinos()->create([
+            'id_ruta' => Ruta::factory()->create()->id,
+            'fecha_asignacion' => $viaje->fecha_solicitud,
+        ]);
+
+        return $viaje->refresh();
     }
 
     private function asignar(string $token, Viaje $viaje): void
@@ -241,6 +387,7 @@ class ViajesApiTest extends TestCase
             ->postJson("/api/viajes/{$viaje->id}/asignacion", [
                 'id_chofer' => Chofer::factory()->create()->id,
                 'id_vehiculo' => Vehiculo::factory()->create()->id,
+                'odometro_inicio' => 1000,
             ])
             ->assertCreated();
     }

@@ -19,7 +19,7 @@ class RutaController extends Controller
     public function index(): AnonymousResourceCollection
     {
         return RutaResource::collection(
-            Ruta::query()->with(['origen', 'destino'])->orderBy('nombre')->get()
+            Ruta::query()->with(['origen', 'destino'])->orderBy('id')->get()
         );
     }
 

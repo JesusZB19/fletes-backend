@@ -137,7 +137,6 @@ class CatalogosApiTest extends TestCase
 
         $this->withToken($token)
             ->postJson('/api/rutas', [
-                'nombre' => 'Ruta inválida',
                 'id_origen' => $origen->id,
                 'id_destino' => $origen->id,
             ])
@@ -146,7 +145,6 @@ class CatalogosApiTest extends TestCase
 
         $this->withToken($token)
             ->postJson('/api/rutas', [
-                'nombre' => 'Ruta con ubicación inactiva',
                 'id_origen' => $inactiva->id,
                 'id_destino' => $destino->id,
             ])
@@ -155,7 +153,6 @@ class CatalogosApiTest extends TestCase
 
         $response = $this->withToken($token)
             ->postJson('/api/rutas', [
-                'nombre' => 'Puebla - Querétaro',
                 'id_origen' => $origen->id,
                 'id_destino' => $destino->id,
             ])

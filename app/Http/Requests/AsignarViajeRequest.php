@@ -26,6 +26,8 @@ class AsignarViajeRequest extends FormRequest
             'id_chofer' => ['required', 'integer', 'exists:choferes,id'],
             'id_vehiculo' => ['required', 'integer', 'exists:vehiculos,id'],
             'fecha_asignacion' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'odometro_inicio' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'odometro_fin' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
         ];
     }
 }
