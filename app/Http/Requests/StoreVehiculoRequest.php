@@ -24,9 +24,9 @@ class StoreVehiculoRequest extends FormRequest
     {
         return [
             'placa' => ['required', 'string', 'max:255', 'unique:vehiculos,placa'],
-            'tipo' => ['required', 'string', 'max:255'],
+            'id_tipo_vehiculo' => ['required', 'integer', 'exists:tipos_vehiculo,id'],
             'capacidad' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
-            'estatus' => ['required', 'string', 'max:30'],
+            'id_estatus_vehiculo' => ['required', 'integer', 'exists:estatus_vehiculos,id'],
         ];
     }
 }

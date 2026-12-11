@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Chofer;
+use App\Models\EstatusChofer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class ChoferFactory extends Factory
             'nombre' => fake()->name(),
             'licencia' => strtoupper(fake()->unique()->bothify('LIC-########')),
             'telefono' => fake()->numerify('##########'),
-            'estatus' => 'Disponible',
+            'id_estatus_chofer' => EstatusChofer::query()->where('nombre', 'Disponible')->value('id'),
         ];
     }
 }

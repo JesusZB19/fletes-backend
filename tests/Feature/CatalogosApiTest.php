@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Chofer;
 use App\Models\Cliente;
+use App\Models\EstatusChofer;
+use App\Models\EstatusVehiculo;
 use App\Models\Ruta;
+use App\Models\TipoVehiculo;
 use App\Models\Ubicacion;
 use App\Models\User;
 use App\Models\Vehiculo;
@@ -31,7 +34,7 @@ class CatalogosApiTest extends TestCase
                 'nombre' => 'Ana Conductora',
                 'licencia' => 'LIC-12345678',
                 'telefono' => '5555555555',
-                'estatus' => 'Disponible',
+                'id_estatus_chofer' => EstatusChofer::where('nombre', 'Disponible')->value('id'),
             ])
             ->assertCreated()
             ->assertJsonPath('data.nombre', 'Ana Conductora');
@@ -44,7 +47,9 @@ class CatalogosApiTest extends TestCase
             ->assertJsonFragment(['id' => $chofer->id]);
 
         $this->withToken($token)
-            ->putJson("/api/choferes/{$chofer->id}", ['estatus' => 'Inactivo'])
+            ->putJson("/api/choferes/{$chofer->id}", [
+                'id_estatus_chofer' => EstatusChofer::where('nombre', 'Inactivo')->value('id'),
+            ])
             ->assertOk()
             ->assertJsonPath('data.estatus', 'Inactivo');
 
@@ -60,9 +65,9 @@ class CatalogosApiTest extends TestCase
         $response = $this->withToken($token)
             ->postJson('/api/vehiculos', [
                 'placa' => 'ABC-12-34',
-                'tipo' => 'Camión',
+                'id_tipo_vehiculo' => TipoVehiculo::where('nombre', 'Camión rabón')->value('id'),
                 'capacidad' => 10.00,
-                'estatus' => 'Disponible',
+                'id_estatus_vehiculo' => EstatusVehiculo::where('nombre', 'Disponible')->value('id'),
             ])
             ->assertCreated()
             ->assertJsonPath('data.placa', 'ABC-12-34');
@@ -182,7 +187,7 @@ class CatalogosApiTest extends TestCase
                 'nombre' => 'Otro chofer',
                 'licencia' => 'LIC-REPETIDA',
                 'telefono' => '5555555555',
-                'estatus' => 'Disponible',
+                'id_estatus_chofer' => EstatusChofer::where('nombre', 'Disponible')->value('id'),
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['licencia']);
@@ -190,9 +195,9 @@ class CatalogosApiTest extends TestCase
         $this->withToken($token)
             ->postJson('/api/vehiculos', [
                 'placa' => 'REP-12-34',
-                'tipo' => 'Camión',
+                'id_tipo_vehiculo' => TipoVehiculo::where('nombre', 'Camión rabón')->value('id'),
                 'capacidad' => 5.00,
-                'estatus' => 'Disponible',
+                'id_estatus_vehiculo' => EstatusVehiculo::where('nombre', 'Disponible')->value('id'),
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['placa']);

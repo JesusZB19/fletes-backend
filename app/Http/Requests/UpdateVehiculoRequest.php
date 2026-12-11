@@ -28,9 +28,19 @@ class UpdateVehiculoRequest extends FormRequest
                 'sometimes', 'required', 'string', 'max:255',
                 Rule::unique('vehiculos', 'placa')->ignore($this->route('vehiculo')),
             ],
-            'tipo' => ['sometimes', 'required', 'string', 'max:255'],
+            'id_tipo_vehiculo' => [
+                'sometimes',
+                'required',
+                'integer',
+                'exists:tipos_vehiculo,id',
+            ],
             'capacidad' => ['sometimes', 'required', 'numeric', 'decimal:0,2', 'min:0.01'],
-            'estatus' => ['sometimes', 'required', 'string', 'max:30'],
+            'id_estatus_vehiculo' => [
+                'sometimes',
+                'required',
+                'integer',
+                'exists:estatus_vehiculos,id',
+            ],
         ];
     }
 }

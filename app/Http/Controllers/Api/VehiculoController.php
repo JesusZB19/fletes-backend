@@ -10,6 +10,7 @@ use App\Models\Vehiculo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 
 class VehiculoController extends Controller
 {
@@ -18,7 +19,9 @@ class VehiculoController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        return VehiculoResource::collection(Vehiculo::query()->orderBy('placa')->get());
+        return VehiculoResource::collection(
+            Vehiculo::query()->with(['tipoVehiculo', 'estatusVehiculo'])->orderBy('placa')->get()
+        );
     }
 
     /**
@@ -26,7 +29,9 @@ class VehiculoController extends Controller
      */
     public function store(StoreVehiculoRequest $request): JsonResponse
     {
-        return (new VehiculoResource(Vehiculo::create($request->validated())))
+        return (new VehiculoResource(
+            Vehiculo::create($request->validated())->load(['tipoVehiculo', 'estatusVehiculo'])
+        ))
             ->response()->setStatusCode(Response::HTTP_CREATED);
     }
 
@@ -35,7 +40,7 @@ class VehiculoController extends Controller
      */
     public function show(Vehiculo $vehiculo): VehiculoResource
     {
-        return new VehiculoResource($vehiculo);
+        return new VehiculoResource($vehiculo->load(['tipoVehiculo', 'estatusVehiculo']));
     }
 
     /**
@@ -43,9 +48,21 @@ class VehiculoController extends Controller
      */
     public function update(UpdateVehiculoRequest $request, Vehiculo $vehiculo): VehiculoResource
     {
-        $vehiculo->update($request->validated());
+        $datos = $request->validated();
+        $estatusNuevo = $datos['id_estatus_vehiculo'] ?? $vehiculo->id_estatus_vehiculo;
 
-        return new VehiculoResource($vehiculo->refresh());
+        if (
+            $estatusNuevo !== $vehiculo->id_estatus_vehiculo
+            && $vehiculo->asignaciones()->whereNull('fecha_fin')->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'id_estatus_vehiculo' => 'No se puede cambiar el estatus de un vehículo con un viaje asignado. Reasigna primero el viaje.',
+            ]);
+        }
+
+        $vehiculo->update($datos);
+
+        return new VehiculoResource($vehiculo->refresh()->load(['tipoVehiculo', 'estatusVehiculo']));
     }
 
     /**

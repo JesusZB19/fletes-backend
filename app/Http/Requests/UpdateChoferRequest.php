@@ -30,7 +30,7 @@ class UpdateChoferRequest extends FormRequest
                 Rule::unique('choferes', 'licencia')->ignore($this->route('chofer')),
             ],
             'telefono' => ['sometimes', 'required', 'string', 'max:30'],
-            'estatus' => ['sometimes', 'required', 'string', 'max:30'],
+            'id_estatus_chofer' => ['sometimes', 'required', 'integer', 'exists:estatus_choferes,id'],
         ];
     }
 }

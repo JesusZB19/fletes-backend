@@ -10,6 +10,7 @@ use App\Models\Chofer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 
 class ChoferController extends Controller
 {
@@ -18,7 +19,9 @@ class ChoferController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        return ChoferResource::collection(Chofer::query()->orderBy('nombre')->get());
+        return ChoferResource::collection(
+            Chofer::query()->with('estatusChofer')->orderBy('nombre')->get()
+        );
     }
 
     /**
@@ -26,7 +29,9 @@ class ChoferController extends Controller
      */
     public function store(StoreChoferRequest $request): JsonResponse
     {
-        return (new ChoferResource(Chofer::create($request->validated())))
+        return (new ChoferResource(
+            Chofer::create($request->validated())->load('estatusChofer')
+        ))
             ->response()->setStatusCode(Response::HTTP_CREATED);
     }
 
@@ -35,7 +40,7 @@ class ChoferController extends Controller
      */
     public function show(Chofer $chofer): ChoferResource
     {
-        return new ChoferResource($chofer);
+        return new ChoferResource($chofer->load('estatusChofer'));
     }
 
     /**
@@ -43,9 +48,21 @@ class ChoferController extends Controller
      */
     public function update(UpdateChoferRequest $request, Chofer $chofer): ChoferResource
     {
-        $chofer->update($request->validated());
+        $datos = $request->validated();
+        $estatusNuevo = $datos['id_estatus_chofer'] ?? $chofer->id_estatus_chofer;
 
-        return new ChoferResource($chofer->refresh());
+        if (
+            $estatusNuevo !== $chofer->id_estatus_chofer
+            && $chofer->asignaciones()->whereNull('fecha_fin')->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'id_estatus_chofer' => 'No se puede cambiar el estatus de un chofer con un viaje asignado. Reasigna primero el viaje.',
+            ]);
+        }
+
+        $chofer->update($datos);
+
+        return new ChoferResource($chofer->refresh()->load('estatusChofer'));
     }
 
     /**

@@ -26,7 +26,7 @@ class StoreChoferRequest extends FormRequest
             'nombre' => ['required', 'string', 'max:255'],
             'licencia' => ['required', 'string', 'max:255', 'unique:choferes,licencia'],
             'telefono' => ['required', 'string', 'max:30'],
-            'estatus' => ['required', 'string', 'max:30'],
+            'id_estatus_chofer' => ['required', 'integer', 'exists:estatus_choferes,id'],
         ];
     }
 }

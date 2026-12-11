@@ -19,7 +19,9 @@ class ChoferResource extends JsonResource
             'nombre' => $this->nombre,
             'licencia' => $this->licencia,
             'telefono' => $this->telefono,
-            'estatus' => $this->estatus,
+            'id_estatus_chofer' => $this->id_estatus_chofer,
+            'estatus' => $this->whenLoaded('estatusChofer', fn (): ?string => $this->estatusChofer?->nombre),
+            'estatus_chofer' => new EstatusChoferResource($this->whenLoaded('estatusChofer')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

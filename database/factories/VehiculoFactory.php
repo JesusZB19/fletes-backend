@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\EstatusVehiculo;
+use App\Models\TipoVehiculo;
 use App\Models\Vehiculo;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,9 +21,9 @@ class VehiculoFactory extends Factory
     {
         return [
             'placa' => strtoupper(fake()->unique()->bothify('???-##-##')),
-            'tipo' => 'Camión',
+            'id_tipo_vehiculo' => TipoVehiculo::query()->where('nombre', 'Camión rabón')->value('id'),
             'capacidad' => fake()->randomFloat(2, 1, 20),
-            'estatus' => 'Disponible',
+            'id_estatus_vehiculo' => EstatusVehiculo::query()->where('nombre', 'Disponible')->value('id'),
         ];
     }
 }
