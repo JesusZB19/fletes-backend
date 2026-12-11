@@ -97,7 +97,10 @@ class AuthTest extends TestCase
         $token = $user->createToken('api')->plainTextToken;
 
         $this->withToken($token)->postJson('/api/logout')->assertOk();
-        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_type' => User::class,
+            'tokenable_id' => $user->id,
+        ]);
 
         Auth::forgetGuards();
 
