@@ -1,27 +1,45 @@
-*.log
-.DS_Store
+# Entorno y secretos (la contraseña real vive en .env; .env.example es la plantilla)
 .env
 .env.backup
 .env.production
-.phpactor.json
+.env.local
+.env.*.local
+/auth.json
+
+# Dependencias
+/vendor
+/node_modules
+
+# Logs, cachés y resultados de pruebas
+*.log
 .phpunit.result.cache
+/.phpunit.cache
+/.phpactor.json
+_ide_helper.php
+
+# Editores y sistema operativo
 /.codex
 /.cursor/
 /.idea
 /.nova
-/.phpunit.cache
 /.vscode
 /.zed
-/auth.json
-/node_modules
+.DS_Store
+Thumbs.db
+
+# Herramientas de IA instaladas por Laravel Boost.
+# AGENTS.md sí se versiona: es la guía del proyecto que referencia el AGENTS.md raíz.
+/.agents
+/.claude
+/.mcp.json
+/boost.json
+/opencode.json
+/CLAUDE.md
+
+# Artefactos generados y almacenamiento local
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
 /storage/*.key
 /storage/pail
-/vendor
-_ide_helper.php
-Homestead.json
-Homestead.yaml
-Thumbs.db
